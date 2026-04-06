@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>AutoPlot Radio · Pixabay Music Player (No API Key)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body {
+            background: #070d10;
+            font-family: 'DM Mono', monospace;
+            color: #eef2f5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        /* header bar */
+        .top-bar {
+            background: #0e1a20;
+            border-bottom: 1px solid rgba(255,179,71,0.18);
+            padding: 0.6rem 1.2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+        .logo h1 {
+            font-family: 'Syne', sans-serif;
+            font-size: 1.4rem;
+            background: linear-gradient(120deg, #FFD966, #FFB347, #1fc8a8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .badge {
+            background: rgba(31,200,168,0.12);
+            border: 1px solid rgba(31,200,168,0.4);
+            color: #1fc8a8;
+            border-radius: 40px;
+            padding: 0.15rem 0.8rem;
+            font-size: 0.65rem;
+        }
+        .now-playing {
+            background: #162028;
+            border-radius: 60px;
+            padding: 0.4rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            border: 1px solid rgba(255,179,71,0.2);
+        }
+        .playing-dot {
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            background: #3a4a55;
+            transition: 0.1s;
+        }
+        .track-name {
+            font-family: 'Syne', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #FFD966;
+            max-width: 260px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ctrl-btn {
+            background: #1e2e36;
+            border: 1px solid rgba(255,179,71,0.2);
+            border-radius: 50%;
+            width: 32px; height: 32px;
+            cursor: pointer;
+            color: white;
+            transition: 0.15s;
+        }
+        .ctrl-btn:hover { background: #FFB347; color: #0b1219; }
+        .vol-wrap { display: flex; gap: 0.5rem; align-items: center; background: #111d24; padding: 0.2rem 0.7rem; border-radius: 30px; }
+        input[type="range"] { width: 80px; height: 3px; -webkit-appearance: none; background: #2a3a44; }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 11px; height: 11px; background: #FFB347; border-radius: 50%; cursor: pointer; }
+
+        /* URL input row */
+        .url-row {
+            background: #0e1a20;
+            border-bottom: 1px solid rgba(255,179,71,0.18);
+            padding: 0.7rem 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+        }
+        .url-label { font-size: 0.7rem; color: #7a9baa; text-transform: uppercase; letter-spacing: 0.08em; }
+        .url-input-group {
+            flex: 1;
+            display: flex;
+            background: #070d10;
+            border: 1px solid rgba(255,179,71,0.3);
+            border-radius: 40px;
+            overflow: hidden;
+            max-width: 600px;
+        }
+        .url-input-group input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 0.5rem 1rem;
+            color: white;
+            font-family: monospace;
+            font-size: 0.8rem;
+            outline: none;
+        }
+        .url-input-group button {
+            background: #FFB347;
+            border: none;
+            padding: 0 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            font-family: 'Syne', sans-serif;
+            color: #0b1219;
+        }
+        .demo-btn {
+            background: rgba(31,200,168,0.1);
+            border: 1px solid #1fc8a8;
+            color: #1fc8a8;
+            border-radius: 30px;
+            padding: 0.3rem 1rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+        }
+
+        /* search + sort */
+        .search-row {
+            background: #0e1a20;
+            border-bottom: 1px solid rgba(255,179,71,0.1);
+            padding: 0.5rem 1.2rem;
+            display: flex;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .search-pill {
+            display: flex;
+            background: #070d10;
+            border: 1px solid rgba(255,179,71,0.3);
+            border-radius: 40px;
+            overflow: hidden;
+            flex: 1;
+            max-width: 350px;
+        }
+        .search-pill input { flex:1; background:transparent; border:none; padding:0.4rem 1rem; color:white; outline:none; }
+        .search-pill button { background:#FFB347; border:none; padding:0 1rem; cursor:pointer; font-weight:bold; }
+        .sort-btns { display:flex; gap:0.4rem; }
+        .sort-btn {
+            background: #162028;
+            border: 1px solid rgba(255,179,71,0.2);
+            border-radius: 30px;
+            padding: 0.25rem 0.8rem;
+            font-size: 0.7rem;
+            cursor: pointer;
+            color: #7a9baa;
+        }
+        .sort-btn.active { border-color: #FFB347; color: #FFB347; background: rgba(255,179,71,0.1); }
+
+        /* track grid */
+        .portal {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem 1.2rem;
+        }
+        .track-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+        .track-card {
+            background: #0e1a20;
+            border: 1px solid rgba(255,179,71,0.2);
+            border-radius: 20px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .track-card:hover { border-color: #FFB347; transform: translateY(-2px); }
+        .track-card.playing { border-color: #1fc8a8; background: rgba(31,200,168,0.05); }
+        .card-top { display: flex; gap: 0.8rem; }
+        .card-thumb {
+            width: 52px; height: 52px;
+            border-radius: 12px;
+            object-fit: cover;
+            background: #1e2e36;
+        }
+        .card-info { flex:1; }
+        .card-title { font-family: 'Syne', sans-serif; font-weight: 700; font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .card-artist { font-size: 0.7rem; color: #7a9baa; }
+        .card-duration { font-size: 0.65rem; color: #1fc8a8; margin-top: 0.2rem; }
+        .progress-bar { background: #1a2830; height: 4px; border-radius: 4px; margin: 0.6rem 0 0.5rem; overflow: hidden; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #1fc8a8, #FFB347); transition: width 0.2s; }
+        .card-actions { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.3rem; }
+        .play-mini {
+            background: #FFB347;
+            border: none;
+            border-radius: 50%;
+            width: 28px; height: 28px;
+            cursor: pointer;
+            font-size: 0.7rem;
+        }
+        .tags { display: flex; gap: 0.3rem; flex-wrap: wrap; flex:1; }
+        .tag { background: rgba(255,179,71,0.1); border-radius: 20px; padding: 0.1rem 0.5rem; font-size: 0.6rem; color: #c9a050; }
+        .state-msg { text-align: center; padding: 3rem; color: #7a9baa; }
+        .loading-bars { display: flex; gap: 5px; justify-content: center; margin-bottom: 0.8rem; }
+        .loading-bars span { width: 5px; background: #FFB347; animation: eq 0.9s infinite; border-radius: 3px; }
+        .loading-bars span:nth-child(2) { animation-delay: 0.15s; }
+        .loading-bars span:nth-child(3) { animation-delay: 0.3s; }
+        .loading-bars span:nth-child(4) { animation-delay: 0.45s; }
+        @keyframes eq { 0%,100% { height: 8px; } 50% { height: 24px; } }
+        .footer { background: #0e1a20; border-top: 1px solid rgba(255,179,71,0.1); font-size: 0.6rem; text-align: center; padding: 0.3rem; color: #5a7a8a; }
+        @media (max-width: 640px) { .top-bar, .url-row, .search-row { flex-direction: column; align-items: stretch; } .now-playing { justify-content: space-between; } }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div class="logo"><h1>🎵 AutoPlot Radio</h1><div class="badge">⚡ No API · Paste URL → Plays</div></div>
+    <div class="now-playing">
+        <div class="playing-dot" id="playingDot"></div>
+        <span class="track-name" id="miniTrackName">— Paste a Pixabay URL —</span>
+        <div style="display:flex; gap:0.4rem;">
+            <button class="ctrl-btn" id="prevBtn">⏮</button>
+            <button class="ctrl-btn" id="playPauseBtn">▶</button>
+            <button class="ctrl-btn" id="nextBtn">⏭</button>
+            <div class="vol-wrap"><span>🔊</span><input type="range" id="volumeSlider" min="0" max="1" step="0.01" value="0.7"></div>
+        </div>
+    </div>
+</div>
+
+<div class="url-row">
+    <span class="url-label">📎 PIXABAY MUSIC URL</span>
+    <div class="url-input-group">
+        <input type="text" id="pixabayUrl" placeholder="https://pixabay.com/music/search/african-flute/" value="https://pixabay.com/music/search/african-flute/">
+        <button id="loadUrlBtn">LOAD & PLAY</button>
+    </div>
+    <button id="demoBtn" class="demo-btn">🎁 Load Demo Tracks</button>
+</div>
+
+<div class="search-row">
+    <div class="search-pill">
+        <input type="text" id="searchInput" placeholder="Filter inside playlist...">
+        <button id="filterBtn">FILTER</button>
+    </div>
+    <div class="sort-btns">
+        <button class="sort-btn" data-order="latest">Latest</button>
+        <button class="sort-btn active" data-order="popular">Popular</button>
+        <button class="sort-btn" data-order="ec">Editor's Choice</button>
+    </div>
+    <span id="resultCount" style="font-size:0.7rem; color:#7a9baa;"></span>
+</div>
+
+<div class="portal" id="portal">
+    <div class="state-msg">
+        <div class="loading-bars"><span></span><span></span><span></span><span></span></div>
+        <div>Enter a Pixabay music URL above or click "Load Demo Tracks"<br>Example: https://pixabay.com/music/search/african-flute/</div>
+    </div>
+</div>
+
+<div class="footer">
+    <span>🌍 Royalty‑free · Extracts tracks directly from Pixabay search pages · No API key needed</span>
+</div>
+
+<audio id="radioAudio" crossorigin="anonymous"></audio>
+
+<script>
+    // --------------------------------------------------------------
+    // NO API KEY – fetch Pixabay search page via CORS proxy, parse tracks
+    // --------------------------------------------------------------
+    let allTracks = [];        // raw extracted tracks
+    let filteredTracks = [];
+    let currentIndex = -1;
+    let isPlaying = false;
+    let currentSort = 'popular';  // 'latest', 'popular', 'ec'
+    let currentQuery = '';
+
+    const audio = document.getElementById('radioAudio');
+    const portal = document.getElementById('portal');
+    const miniTrackName = document.getElementById('miniTrackName');
+    const playingDot = document.getElementById('playingDot');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const volumeSlider = document.getElementById('volumeSlider');
+    const loadUrlBtn = document.getElementById('loadUrlBtn');
+    const pixabayUrlInput = document.getElementById('pixabayUrl');
+    const demoBtn = document.getElementById('demoBtn');
+    const searchInput = document.getElementById('searchInput');
+    const filterBtn = document.getElementById('filterBtn');
+    const resultCountSpan = document.getElementById('resultCount');
+    const sortBtns = document.querySelectorAll('.sort-btn');
+
+    audio.volume = 0.7;
+    volumeSlider.addEventListener('input', e => audio.volume = parseFloat(e.target.value));
+
+    // ---------- HELPER: fetch & parse Pixabay search page ----------
+    async function loadFromPixabayUrl(url) {
+        showLoading("Fetching from Pixabay ...");
+        try {
+            // Use allorigins.win as CORS proxy (free, no API key)
+            const proxyUrl = `https://api.allorigins.win/raw?url=${encodeURIComponent(url)}`;
+            const response = await fetch(proxyUrl);
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const html = await response.text();
+            const tracks = parsePixabayHtml(html);
+            if (!tracks.length) throw new Error("No music tracks found on this page. The page structure may have changed.");
+            allTracks = tracks;
+            applySortAndFilter();
+        } catch (err) {
+            showError(`Failed to load: ${err.message}. Try another URL or use Demo.`);
+            console.error(err);
+        }
+    }
+
+    // Parse the HTML of a Pixabay music search page
+    function parsePixabayHtml(html) {
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(html, 'text/html');
+        const tracks = [];
+
+        // Find all track containers (typical Pixabay structure: div with class "audio-item" or "item")
+        // We'll look for divs containing an audio element or a data-src
+        const items = doc.querySelectorAll('div[class*="audio"], div[class*="track"], div[class*="item"]');
+        // If none, fallback: find any <audio> parent
+        let candidates = items.length ? items : doc.querySelectorAll('div');
+        
+        for (const el of candidates) {
+            // Find preview URL: inside <audio> or <source> or data-src attribute
+            let previewUrl = '';
+            const audioEl = el.querySelector('audio');
+            if (audioEl && audioEl.src) previewUrl = audioEl.src;
+            else {
+                const source = el.querySelector('source');
+                if (source && source.src) previewUrl = source.src;
+                else {
+                    const dataSrc = el.getAttribute('data-src') || el.getAttribute('data-audio');
+                    if (dataSrc) previewUrl = dataSrc;
+                }
+            }
+            if (!previewUrl) continue;
+            if (!previewUrl.startsWith('http')) previewUrl = 'https:' + previewUrl;
+
+            // Title: try h2, h3, .title, .heading
+            let title = '';
+            const titleEl = el.querySelector('h2, h3, .title, .heading, .audio-title');
+            if (titleEl) title = titleEl.innerText.trim();
+            if (!title) title = 'Untitled Track';
+
+            // Artist: look for .artist, .user, .by, span with artist class
+            let artist = '';
+            const artistEl = el.querySelector('.artist, .user, .by, .author');
+            if (artistEl) artist = artistEl.innerText.trim();
+            if (!artist) artist = 'Pixabay';
+
+            // Duration: look for .duration, .time, or text with mm:ss
+            let durationSec = 0;
+            const durEl = el.querySelector('.duration, .time, .length');
+            if (durEl) {
+                const durText = durEl.innerText.trim();
+                const match = durText.match(/(\d+):(\d+)/);
+                if (match) durationSec = parseInt(match[1])*60 + parseInt(match[2]);
+            }
+
+            // Thumbnail: img inside
+            let thumb = '';
+            const img = el.querySelector('img');
+            if (img && img.src) thumb = img.src;
+
+            // Tags: if any .tag or .genre
+            let tags = [];
+            const tagEls = el.querySelectorAll('.tag, .genre');
+            tagEls.forEach(t => { if(t.innerText.trim()) tags.push(t.innerText.trim()); });
+
+            // Page URL: maybe the link to the track page
+            let pageURL = '';
+            const link = el.querySelector('a');
+            if (link && link.href) pageURL = link.href;
+
+            tracks.push({
+                id: tracks.length + Math.random(),
+                title: title,
+                artist: artist,
+                duration: durationSec,
+                previewURL: previewUrl,
+                thumb: thumb,
+                tags: tags.slice(0,3),
+                pageURL: pageURL || pixabayUrlInput.value
+            });
+        }
+
+        // If still empty, try a second approach: look for any <audio> element anywhere and get its parent info
+        if (tracks.length === 0) {
+            const audios = doc.querySelectorAll('audio');
+            for (const a of audios) {
+                if (!a.src) continue;
+                let parent = a.closest('div');
+                let title = parent?.querySelector('h2, h3, .title')?.innerText || 'Track';
+                let artist = parent?.querySelector('.artist, .user')?.innerText || 'Pixabay';
+                tracks.push({
+                    id: tracks.length+1,
+                    title: title,
+                    artist: artist,
+                    duration: 0,
+                    previewURL: a.src,
+                    thumb: '',
+                    tags: [],
+                    pageURL: pixabayUrlInput.value
+                });
+            }
+        }
+
+        return tracks;
+    }
+
+    // ---------- DEMO tracks (royalty-free Pixabay CDN links) ----------
+    const demoTracks = [
+        { id:1, title:"African Flute Meditation", artist:"Pixabay", duration:180, previewURL:"https://cdn.pixabay.com/download/audio/2022/03/15/audio_8cb749b823.mp3", thumb:"https://cdn.pixabay.com/photo/2020/03/26/18/37/music-4971095_150.jpg", tags:["flute","meditation"] },
+        { id:2, title:"Kora & Drum - West Africa", artist:"Pixabay", duration:210, previewURL:"https://cdn.pixabay.com/download/audio/2022/01/18/audio_d0a13f1b3d.mp3", thumb:"https://cdn.pixabay.com/photo/2018/08/14/13/23/ocean-3605547_150.jpg", tags:["kora","drums"] },
+        { id:3, title:"African Morning - Flute Solo", artist:"Pixabay", duration:155, previewURL:"https://cdn.pixabay.com/download/audio/2021/11/25/audio_91b32e02df.mp3", thumb:"https://cdn.pixabay.com/photo/2016/11/29/01/37/africa-1867616_150.jpg", tags:["flute","solo"] },
+        { id:4, title:"Tribal Percussion & Wind", artist:"Pixabay", duration:195, previewURL:"https://cdn.pixabay.com/download/audio/2022/02/07/audio_1a33bd82e5.mp3", thumb:"https://cdn.pixabay.com/photo/2018/09/25/21/26/sunset-3702177_150.jpg", tags:["tribal","percussion"] },
+        { id:5, title:"Savanna Breeze - Pan Flute", artist:"Pixabay", duration:168, previewURL:"https://cdn.pixabay.com/download/audio/2022/04/27/audio_67adfe2b23.mp3", thumb:"https://cdn.pixabay.com/photo/2019/09/14/15/20/africa-4477388_150.jpg", tags:["pan flute","nature"] },
+        { id:6, title:"Djembe & Flute Fusion", artist:"Pixabay", duration:225, previewURL:"https://cdn.pixabay.com/download/audio/2022/05/17/audio_c8c8c8c8c8.mp3", thumb:"https://cdn.pixabay.com/photo/2017/02/08/17/24/fantasy-2049567_150.jpg", tags:["djembe","fusion"] }
+    ];
+
+    function loadDemo() {
+        allTracks = demoTracks;
+        applySortAndFilter();
+    }
+
+    // ---------- Sorting & Filtering ----------
+    function applySortAndFilter() {
+        let filtered = [...allTracks];
+        const query = searchInput.value.trim().toLowerCase();
+        if (query) {
+            filtered = filtered.filter(t => t.title.toLowerCase().includes(query) || t.artist.toLowerCase().includes(query) || t.tags.some(tag => tag.toLowerCase().includes(query)));
+        }
+        // sort
+        if (currentSort === 'latest') filtered.sort((a,b) => b.id - a.id);
+        else if (currentSort === 'popular') filtered.sort((a,b) => (b.duration || 0) - (a.duration || 0));
+        else filtered.sort((a,b) => (a.title.localeCompare(b.title))); // editor's choice = alphabetical
+        filteredTracks = filtered;
+        resultCountSpan.innerText = `${filteredTracks.length} tracks`;
+        renderTracks();
+        // If currentIndex is out of bounds, reset
+        if (currentIndex >= filteredTracks.length) currentIndex = -1;
+        if (currentIndex !== -1 && filteredTracks.length) updateNowPlayingInfo();
+        else if (filteredTracks.length) { currentIndex = 0; updateNowPlayingInfo(); }
+    }
+
+    function renderTracks() {
+        if (!filteredTracks.length) {
+            portal.innerHTML = `<div class="state-msg"><div class="icon">🎵</div><div>No tracks. Paste a Pixabay URL or click Demo.</div></div>`;
+            return;
+        }
+        let html = `<div class="track-grid">`;
+        filteredTracks.forEach((t, idx) => {
+            const isCurr = (idx === currentIndex);
+            const prog = (isCurr && audio.duration) ? (audio.currentTime / audio.duration * 100) : 0;
+            html += `
+                <div class="track-card ${isCurr ? 'playing' : ''}" data-index="${idx}">
+                    <div class="card-top">
+                        <img class="card-thumb" src="${t.thumb || 'https://cdn.pixabay.com/photo/2016/11/19/14/00/code-1839406_150.jpg'}" onerror="this.src='https://cdn.pixabay.com/photo/2016/11/19/14/00/code-1839406_150.jpg'">
+                        <div class="card-info">
+                            <div class="card-title">${escapeHtml(t.title)}</div>
+                            <div class="card-artist">${escapeHtml(t.artist)}</div>
+                            <div class="card-duration">${formatTime(t.duration)}</div>
+                        </div>
+                    </div>
+                    <div class="progress-bar"><div class="progress-fill" style="width:${prog}%"></div></div>
+                    <div class="card-actions">
+                        <button class="play-mini" onclick="event.stopPropagation();selectTrack(${idx})">${isCurr && isPlaying ? '⏸' : '▶'}</button>
+                        <div class="tags">${t.tags.map(tg => `<span class="tag">${escapeHtml(tg)}</span>`).join('')}</div>
+                    </div>
+                </div>
+            `;
+        });
+        html += `</div>`;
+        portal.innerHTML = html;
+        // attach click handlers for cards
+        document.querySelectorAll('.track-card').forEach(card => {
+            const idx = parseInt(card.dataset.index);
+            card.addEventListener('click', (e) => { if(!e.target.closest('.play-mini')) selectTrack(idx); });
+        });
+    }
+
+    function selectTrack(index) {
+        if (index === currentIndex && isPlaying) { togglePlayPause(); return; }
+        if (index < 0 || index >= filteredTracks.length) return;
+        currentIndex = index;
+        const track = filteredTracks[currentIndex];
+        if (!track.previewURL) return;
+        audio.src = track.previewURL;
+        audio.load();
+        audio.play().then(() => { isPlaying = true; updateUI(); }).catch(() => { isPlaying = false; updateUI(); });
+        updateUI();
+        renderTracks(); // refresh progress display
+    }
+
+    function togglePlayPause() {
+        if (currentIndex < 0 && filteredTracks.length) { selectTrack(0); return; }
+        if (isPlaying) { audio.pause(); isPlaying = false; }
+        else { audio.play().then(() => { isPlaying = true; updateUI(); }).catch(()=>{}); }
+        updateUI();
+        renderTracks();
+    }
+
+    function playNext() {
+        if (!filteredTracks.length) return;
+        selectTrack((currentIndex + 1) % filteredTracks.length);
+    }
+
+    function playPrev() {
+        if (!filteredTracks.length) return;
+        selectTrack((currentIndex - 1 + filteredTracks.length) % filteredTracks.length);
+    }
+
+    function updateUI() {
+        if (currentIndex >= 0 && filteredTracks[currentIndex]) {
+            const t = filteredTracks[currentIndex];
+            miniTrackName.innerText = isPlaying ? t.title : `⏸ ${t.title}`;
+            playingDot.style.background = isPlaying ? '#FFB347' : '#3a4a55';
+            playPauseBtn.textContent = isPlaying ? '⏸' : '▶';
+        } else {
+            miniTrackName.innerText = '— No track —';
+            playingDot.style.background = '#3a4a55';
+            playPauseBtn.textContent = '▶';
+        }
+        // update progress periodically (handled by setInterval)
+    }
+
+    function updateNowPlayingInfo() { updateUI(); renderTracks(); }
+
+    // Progress bar update
+    setInterval(() => {
+        if (isPlaying && currentIndex >= 0 && filteredTracks[currentIndex] && audio.duration) {
+            const percent = (audio.currentTime / audio.duration) * 100;
+            const card = document.querySelector(`.track-card[data-index="${currentIndex}"] .progress-fill`);
+            if (card) card.style.width = `${percent}%`;
+        }
+    }, 300);
+
+    audio.addEventListener('ended', () => { playNext(); });
+    audio.addEventListener('play', () => { isPlaying = true; updateUI(); });
+    audio.addEventListener('pause', () => { isPlaying = false; updateUI(); });
+
+    // UI event binding
+    playPauseBtn.addEventListener('click', togglePlayPause);
+    prevBtn.addEventListener('click', playPrev);
+    nextBtn.addEventListener('click', playNext);
+
+    loadUrlBtn.addEventListener('click', () => {
+        let url = pixabayUrlInput.value.trim();
+        if (!url) { alert('Please enter a Pixabay music search URL'); return; }
+        if (!url.includes('pixabay.com/music/search')) { alert('URL should look like: https://pixabay.com/music/search/african-flute/'); return; }
+        loadFromPixabayUrl(url);
+    });
+
+    demoBtn.addEventListener('click', () => { loadDemo(); });
+
+    filterBtn.addEventListener('click', () => { applySortAndFilter(); });
+    searchInput.addEventListener('keyup', (e) => { if(e.key === 'Enter') applySortAndFilter(); });
+
+    sortBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+            sortBtns.forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            currentSort = btn.dataset.order;
+            applySortAndFilter();
+        });
+    });
+
+    function showLoading(msg) {
+        portal.innerHTML = `<div class="state-msg"><div class="loading-bars"><span></span><span></span><span></span><span></span></div><div>${msg}</div></div>`;
+    }
+    function showError(msg) {
+        portal.innerHTML = `<div class="state-msg"><div style="color:#ff9999;">⚠️ ${msg}</div><div style="margin-top:1rem;">Try another URL or use Demo Tracks.</div></div>`;
+    }
+    function formatTime(sec) { if(!sec) return '—'; let m=Math.floor(sec/60), s=Math.floor(sec%60); return `${m}:${s.toString().padStart(2,'0')}`; }
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){ if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;}); }
+
+    // initial demo
+    loadDemo();
+</script>
+</body>
+</html>
